@@ -316,6 +316,8 @@ watch(
             :active-child="activeChild"
             :sort-options="child.sortOptions"
             :active-sort="child.activeSort"
+            :search-placeholder="child.searchPlaceholder"
+            :search-empty-text="child.searchEmptyText"
             @update-sort="child.onSortChange"
           />
           <SidebarGroupLeaf

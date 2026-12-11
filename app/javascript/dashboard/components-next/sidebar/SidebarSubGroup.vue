@@ -22,6 +22,8 @@ const props = defineProps({
   collapsible: { type: Boolean, default: false },
   showTreeLine: { type: Boolean, default: false },
   endTreeLine: { type: Boolean, default: false },
+  searchPlaceholder: { type: String, default: '' },
+  searchEmptyText: { type: String, default: '' },
 });
 
 const emit = defineEmits(['update-sort']);
@@ -52,6 +54,21 @@ const hasActiveChild = computed(() =>
   props.children.some(child => child.name === props.activeChild?.name)
 );
 
+const searchQuery = ref('');
+const isSearchVisible = computed(
+  () =>
+    !!props.searchPlaceholder && props.isExpanded && isSubGroupExpanded.value
+);
+
+const filteredChildren = computed(() => {
+  const query = searchQuery.value.trim().toLowerCase();
+  if (!query || !isSearchVisible.value) return props.children;
+
+  return props.children.filter(child =>
+    child.label.toLowerCase().includes(query)
+  );
+});
+
 const accessibleItems = computed(() =>
   props.children.filter(child => {
     return child.to && isAllowed(child.to);
@@ -66,7 +83,7 @@ const isScrollable = computed(() => {
   return (
     props.isExpanded &&
     isSubGroupExpanded.value &&
-    accessibleItems.value.length > 7
+    filteredChildren.value.length > 7
   );
 });
 
@@ -141,8 +158,32 @@ watch([hasActiveChild, storageKey], expandSubGroupOnActiveChild, {
         @toggle="toggleSubGroup"
         @update-sort="sortBy => emit('update-sort', sortBy)"
       />
+      <div
+        v-if="isSearchVisible"
+        class="relative mb-1 min-w-0"
+        :class="{ 'ms-5': collapsible }"
+      >
+        <Icon
+          icon="i-lucide-search"
+          class="absolute size-3.5 text-n-slate-10 top-1/2 -translate-y-1/2 start-2 pointer-events-none"
+        />
+        <input
+          v-model="searchQuery"
+          type="search"
+          :placeholder="searchPlaceholder"
+          class="w-full h-7 !mb-0 !py-0 ps-7 pe-2 text-xs rounded-md bg-n-alpha-2 text-n-slate-12 placeholder:text-n-slate-10 !border-0 outline outline-1 outline-transparent focus:outline-n-brand"
+          @keydown.esc="searchQuery = ''"
+        />
+      </div>
+      <p
+        v-if="isSearchVisible && !filteredChildren.length"
+        class="m-0 py-1 text-xs text-n-slate-10"
+        :class="{ 'ms-5 ps-2': collapsible }"
+      >
+        {{ searchEmptyText }}
+      </p>
       <ul
-        v-if="children.length"
+        v-if="filteredChildren.length"
         class="m-0 list-none reset-base relative group min-w-0"
         :class="[
           { 'ms-5': collapsible },
@@ -157,7 +198,7 @@ watch([hasActiveChild, storageKey], expandSubGroupOnActiveChild, {
           }"
         >
           <SidebarGroupLeaf
-            v-for="child in children"
+            v-for="child in filteredChildren"
             v-show="shouldShowItem(child)"
             v-bind="child"
             :key="child.name"

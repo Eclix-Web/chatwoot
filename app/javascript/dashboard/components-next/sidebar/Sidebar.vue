@@ -460,6 +460,8 @@ const menuItems = computed(() => {
           icon: 'i-lucide-mailbox',
           activeOn: ['conversation_through_inbox'],
           ...buildSortConfig(SIDEBAR_SORT_SECTIONS.CHANNELS),
+          searchPlaceholder: t('SIDEBAR.SEARCH_CHANNELS'),
+          searchEmptyText: t('SIDEBAR.NO_CHANNELS_FOUND'),
           collapsible: true,
           showTreeLine: true,
           children: sortedInboxes.value.map(inbox => ({
