@@ -1,0 +1,64 @@
+diff --git a/app/jobs/spam_filter/classify_conversation_job.rb b/app/jobs/spam_filter/classify_conversation_job.rb
+index 4b051f820..3aa601c16 100644
+--- a/app/jobs/spam_filter/classify_conversation_job.rb
++++ b/app/jobs/spam_filter/classify_conversation_job.rb
+@@ -2,7 +2,8 @@
+ class SpamFilter::ClassifyConversationJob < ApplicationJob
+   queue_as :low
+ 
+-  LABEL = 'spam'.freeze
++  SPAM_LABEL = 'spam'.freeze
++  IMPORTANT_LABEL = 'important'.freeze
+   TIMEOUT_SECONDS = 5
+ 
+   def perform(message)
+@@ -10,12 +11,17 @@ class SpamFilter::ClassifyConversationJob < ApplicationJob
+ 
+     message.conversation.with_lock do
+       conversation = message.conversation
+-      # Automation rules label known spam and system emails first; the classifier isn't trained on system emails.
+-      next if conversation.label_list.any?
++      # Automation rules run first, so their labels are already here.
++      next if conversation.label_list.include?(SPAM_LABEL)
+ 
+-      conversation.additional_attributes['spam_score'] = result['score']
+-      conversation.label_list = [LABEL] if result['spam']
+-      conversation.save!
++      if result['important']
++        conversation.add_labels([IMPORTANT_LABEL])
++      elsif message.inbox.email? && conversation.label_list.empty?
++        # The spam model is only accurate on email, and isn't trained on system emails, which rules label.
++        conversation.additional_attributes['spam_score'] = result['score']
++        conversation.label_list = [SPAM_LABEL] if result['spam']
++        conversation.save!
++      end
+     end
+   end
+ 
+@@ -27,7 +33,7 @@ class SpamFilter::ClassifyConversationJob < ApplicationJob
+       "#{ENV.fetch('SPAM_FILTER_URL')}/classify",
+       headers: { 'Content-Type' => 'application/json' },
+       body: {
+-        channel: 'Email',
++        channel: message.inbox.email? ? 'Email' : 'WebWidget',
+         from_domain: message.sender.email.to_s.split('@').last.to_s,
+         subject: message.conversation.additional_attributes['mail_subject'].to_s,
+         text: message.content.to_s
+diff --git a/app/listeners/spam_filter_listener.rb b/app/listeners/spam_filter_listener.rb
+index d3b9a7260..8f1075df7 100644
+--- a/app/listeners/spam_filter_listener.rb
++++ b/app/listeners/spam_filter_listener.rb
+@@ -1,10 +1,11 @@
+-# Scores the first email of a new conversation with our spam classifier. Off unless SPAM_FILTER_URL is set.
++# Has our classifier look at the first message of a new conversation. Off unless SPAM_FILTER_URL is set.
+ class SpamFilterListener < BaseListener
+   def message_created(event)
+     return if ENV['SPAM_FILTER_URL'].blank?
+ 
+     message = event.data[:message]
+-    return unless message.incoming? && message.inbox.email? && !message.auto_reply_email?
++    return unless message.incoming? && !message.auto_reply_email?
++    return unless message.inbox.email? || message.inbox.web_widget?
+     return unless starts_conversation?(message)
+ 
+     SpamFilter::ClassifyConversationJob.perform_later(message)

@@ -2,7 +2,8 @@
 class SpamFilter::ClassifyConversationJob < ApplicationJob
   queue_as :low
 
-  LABEL = 'spam'.freeze
+  SPAM_LABEL = 'spam'.freeze
+  IMPORTANT_LABEL = 'important'.freeze
   TIMEOUT_SECONDS = 5
 
   def perform(message)
@@ -10,12 +11,17 @@ class SpamFilter::ClassifyConversationJob < ApplicationJob
 
     message.conversation.with_lock do
       conversation = message.conversation
-      # Automation rules label known spam and system emails first; the classifier isn't trained on system emails.
-      next if conversation.label_list.any?
+      # Automation rules run first, so their labels are already here.
+      next if conversation.label_list.include?(SPAM_LABEL)
 
-      conversation.additional_attributes['spam_score'] = result['score']
-      conversation.label_list = [LABEL] if result['spam']
-      conversation.save!
+      if result['important']
+        conversation.add_labels([IMPORTANT_LABEL])
+      elsif message.inbox.email? && conversation.label_list.empty?
+        # The spam model is only accurate on email, and isn't trained on system emails, which rules label.
+        conversation.additional_attributes['spam_score'] = result['score']
+        conversation.label_list = [SPAM_LABEL] if result['spam']
+        conversation.save!
+      end
     end
   end
 
@@ -27,7 +33,7 @@ class SpamFilter::ClassifyConversationJob < ApplicationJob
       "#{ENV.fetch('SPAM_FILTER_URL')}/classify",
       headers: { 'Content-Type' => 'application/json' },
       body: {
-        channel: 'Email',
+        channel: message.inbox.email? ? 'Email' : 'WebWidget',
         from_domain: message.sender.email.to_s.split('@').last.to_s,
         subject: message.conversation.additional_attributes['mail_subject'].to_s,
         text: message.content.to_s
