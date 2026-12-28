@@ -85,7 +85,7 @@ index 82005b49a..9038d1492 100644
 +          v-model="searchQuery"
 +          type="search"
 +          :placeholder="searchPlaceholder"
-+          class="w-full h-7 !mb-0 !py-0 ps-7 pe-2 text-xs rounded-md bg-n-alpha-2 text-n-slate-12 placeholder:text-n-slate-10 !border-0 outline outline-1 outline-transparent focus:outline-n-brand"
++          class="reset-base w-full h-7 !mb-0 !py-0 ps-7 pe-2 text-xs rounded-md bg-n-alpha-2 text-n-slate-12 placeholder:text-n-slate-10 !border-0 outline outline-1 outline-transparent focus:outline-n-brand"
 +          @keydown.esc="searchQuery = ''"
 +        />
 +      </div>
