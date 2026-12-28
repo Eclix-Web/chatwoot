@@ -1,0 +1,116 @@
+diff --git a/app/javascript/dashboard/components-next/sidebar/Sidebar.vue b/app/javascript/dashboard/components-next/sidebar/Sidebar.vue
+index f73e441af..f9e17c27c 100644
+--- a/app/javascript/dashboard/components-next/sidebar/Sidebar.vue
++++ b/app/javascript/dashboard/components-next/sidebar/Sidebar.vue
+@@ -10,6 +10,7 @@ import { useI18n } from 'vue-i18n';
+ import { useSidebarKeyboardShortcuts } from './useSidebarKeyboardShortcuts';
+ import { vOnClickOutside } from '@vueuse/components';
+ import { FEATURE_FLAGS } from 'dashboard/featureFlags';
++import { IMPORTANT_LABEL } from 'dashboard/constants/labels';
+ import { useWindowSize, useEventListener } from '@vueuse/core';
+ 
+ import Button from 'dashboard/components-next/button/Button.vue';
+@@ -44,9 +45,6 @@ const emit = defineEmits([
+   'closeMobileSidebar',
+ ]);
+ 
+-// Same title as SpamFilter::ClassifyConversationJob::IMPORTANT_LABEL
+-const IMPORTANT_LABEL = 'important';
+-
+ const { accountScopedRoute, isOnChatwootCloud } = useAccount();
+ const { isEnterprise } = useConfig();
+ const store = useStore();
+diff --git a/app/javascript/dashboard/components/buttons/ImportantAction.vue b/app/javascript/dashboard/components/buttons/ImportantAction.vue
+new file mode 100644
+index 000000000..5ad611054
+--- /dev/null
++++ b/app/javascript/dashboard/components/buttons/ImportantAction.vue
+@@ -0,0 +1,47 @@
++<script setup>
++import { computed } from 'vue';
++import { useI18n } from 'vue-i18n';
++import { useMapGetter } from 'dashboard/composables/store';
++import { useConversationLabels } from 'dashboard/composables/useConversationLabels';
++import { IMPORTANT_LABEL } from 'dashboard/constants/labels';
++
++import Button from 'dashboard/components-next/button/Button.vue';
++
++const { t } = useI18n();
++const { accountLabels, savedLabels, onUpdateLabels } = useConversationLabels();
++const uiFlags = useMapGetter('conversationLabels/getUIFlags');
++
++const isAvailable = computed(() =>
++  accountLabels.value.some(({ title }) => title === IMPORTANT_LABEL)
++);
++const isImportant = computed(() => savedLabels.value.includes(IMPORTANT_LABEL));
++const tooltip = computed(() =>
++  isImportant.value
++    ? t('CONVERSATION.HEADER.REMOVE_IMPORTANT')
++    : t('CONVERSATION.HEADER.MARK_IMPORTANT')
++);
++
++const toggleImportant = () => {
++  const otherLabels = savedLabels.value.filter(
++    title => title !== IMPORTANT_LABEL
++  );
++  onUpdateLabels(
++    isImportant.value ? otherLabels : [...otherLabels, IMPORTANT_LABEL]
++  );
++};
++</script>
++
++<template>
++  <Button
++    v-if="isAvailable"
++    v-tooltip.top="tooltip"
++    :icon="isImportant ? 'i-ph-star-fill' : 'i-lucide-star'"
++    :color="isImportant ? 'amber' : 'slate'"
++    :aria-label="tooltip"
++    :aria-pressed="isImportant"
++    :disabled="uiFlags.isUpdating"
++    size="sm"
++    no-animation
++    @click="toggleImportant"
++  />
++</template>
+diff --git a/app/javascript/dashboard/components/widgets/conversation/MoreActions.vue b/app/javascript/dashboard/components/widgets/conversation/MoreActions.vue
+index 448c0105c..0140e1258 100644
+--- a/app/javascript/dashboard/components/widgets/conversation/MoreActions.vue
++++ b/app/javascript/dashboard/components/widgets/conversation/MoreActions.vue
+@@ -7,6 +7,7 @@ import { useI18n } from 'vue-i18n';
+ import { emitter } from 'shared/helpers/mitt';
+ import EmailTranscriptModal from './EmailTranscriptModal.vue';
+ import ResolveAction from '../../buttons/ResolveAction.vue';
++import ImportantAction from '../../buttons/ImportantAction.vue';
+ import ButtonV4 from 'dashboard/components-next/button/Button.vue';
+ import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.vue';
+ 
+@@ -96,6 +97,7 @@ onUnmounted(() => {
+       :conversation-id="currentChat.id"
+       :status="currentChat.status"
+     />
++    <ImportantAction />
+     <div
+       v-on-clickaway="() => toggleDropdown(false)"
+       class="relative flex items-center group"
+diff --git a/app/javascript/dashboard/constants/labels.js b/app/javascript/dashboard/constants/labels.js
+new file mode 100644
+index 000000000..905bf5171
+--- /dev/null
++++ b/app/javascript/dashboard/constants/labels.js
+@@ -0,0 +1,2 @@
++// Same title as SpamFilter::ClassifyConversationJob::IMPORTANT_LABEL
++export const IMPORTANT_LABEL = 'important';
+diff --git a/app/javascript/dashboard/i18n/locale/en/conversation.json b/app/javascript/dashboard/i18n/locale/en/conversation.json
+index 5d50aa0d3..e9569e7ea 100644
+--- a/app/javascript/dashboard/i18n/locale/en/conversation.json
++++ b/app/javascript/dashboard/i18n/locale/en/conversation.json
+@@ -140,6 +140,8 @@
+     },
+     "HEADER": {
+       "RESOLVE_ACTION": "Resolve",
++      "MARK_IMPORTANT": "Mark as important",
++      "REMOVE_IMPORTANT": "Remove from important",
+       "REOPEN_ACTION": "Reopen",
+       "OPEN_ACTION": "Open",
+       "MORE_ACTIONS": "More actions",
