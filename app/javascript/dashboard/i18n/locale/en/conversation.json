@@ -168,6 +168,7 @@
     "RESOLVE_DROPDOWN": {
       "MARK_PENDING": "Mark as pending",
       "ARCHIVE": "Archive",
+      "SPAM": "Mark as spam",
       "SNOOZE_UNTIL": "Snooze",
       "SNOOZE": {
         "TITLE": "Snooze until",
@@ -239,6 +240,7 @@
       "PENDING": "Mark as pending",
       "RESOLVED": "Mark as resolved",
       "ARCHIVE": "Archive conversation",
+      "SPAM": "Mark as spam",
       "MARK_AS_UNREAD": "Mark as unread",
       "MARK_AS_READ": "Mark as read",
       "REOPEN": "Reopen conversation",

@@ -21,6 +21,7 @@ const icons = {
   [CONVERSATION_STATUS.PENDING]: 'i-woot-status-pending',
   [CONVERSATION_STATUS.SNOOZED]: 'i-woot-status-snoozed',
   [CONVERSATION_STATUS.ARCHIVED]: 'i-lucide-archive',
+  [CONVERSATION_STATUS.SPAMMED]: 'i-lucide-shield-alert',
 };
 
 const iconName = computed(() => {

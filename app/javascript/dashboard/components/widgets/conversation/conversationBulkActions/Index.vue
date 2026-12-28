@@ -46,6 +46,10 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  showSpammedAction: {
+    type: Boolean,
+    default: false,
+  },
 });
 
 const emit = defineEmits(['selectAllConversations']);
@@ -189,6 +193,7 @@ onUnmounted(() => {
             :show-resolve="!showResolvedAction"
             :show-reopen="!showOpenAction"
             :show-snooze="!showSnoozedAction"
+            :show-spam="!showSpammedAction"
             @update="onUpdateConversations"
           />
           <BulkAgentActions

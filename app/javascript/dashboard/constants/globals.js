@@ -11,6 +11,7 @@ export default {
     PENDING: 'pending',
     SNOOZED: 'snoozed',
     ARCHIVED: 'archived',
+    SPAMMED: 'spammed',
     ALL: 'all',
   },
   CONVERSATION_TYPE: {

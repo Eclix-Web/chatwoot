@@ -42,13 +42,22 @@ const isSnoozed = computed(
 const isArchived = computed(
   () => currentChat.value.status === wootConstants.STATUS_TYPE.ARCHIVED
 );
+const isSpammed = computed(
+  () => currentChat.value.status === wootConstants.STATUS_TYPE.SPAMMED
+);
 
 const showAdditionalActions = computed(
-  () => !isPending.value && !isSnoozed.value && !isArchived.value
+  () =>
+    !isPending.value &&
+    !isSnoozed.value &&
+    !isArchived.value &&
+    !isSpammed.value
 );
 
 const showOpenButton = computed(() => {
-  return isPending.value || isSnoozed.value || isArchived.value;
+  return (
+    isPending.value || isSnoozed.value || isArchived.value || isSpammed.value
+  );
 });
 
 const getConversationParams = () => {
@@ -231,9 +240,19 @@ useEmitter(CMD_RESOLVE_CONVERSATION, onCmdResolveConversation);
           :disabled="isLoading"
           size="sm"
           no-animation
-          class="ltr:rounded-l-none rtl:rounded-r-none !outline-0"
+          class="rounded-none !outline-0"
           color="slate"
           @click="toggleStatus(wootConstants.STATUS_TYPE.ARCHIVED)"
+        />
+        <Button
+          v-tooltip.top="t('CONVERSATION.RESOLVE_DROPDOWN.SPAM')"
+          icon="i-lucide-shield-alert"
+          :disabled="isLoading"
+          size="sm"
+          no-animation
+          class="ltr:rounded-l-none rtl:rounded-r-none !outline-0"
+          color="slate"
+          @click="toggleStatus(wootConstants.STATUS_TYPE.SPAMMED)"
         />
       </template>
     </ButtonGroup>

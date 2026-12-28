@@ -122,6 +122,7 @@ export function useConversationFilterContext() {
         'pending',
         'snoozed',
         'archived',
+        'spammed',
         'all',
       ].map(id => {
         return {
