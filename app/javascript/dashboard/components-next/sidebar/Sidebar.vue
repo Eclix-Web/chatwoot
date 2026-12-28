@@ -44,6 +44,9 @@ const emit = defineEmits([
   'closeMobileSidebar',
 ]);
 
+// Same title as SpamFilter::ClassifyConversationJob::IMPORTANT_LABEL
+const IMPORTANT_LABEL = 'important';
+
 const { accountScopedRoute, isOnChatwootCloud } = useAccount();
 const { isEnterprise } = useConfig();
 const store = useStore();
@@ -213,6 +216,7 @@ useEventListener(document, 'touchend', onResizeEnd);
 
 const inboxes = useMapGetter('inboxes/getInboxes');
 const labels = useMapGetter('labels/getLabelsOnSidebar');
+const allLabels = useMapGetter('labels/getLabels');
 const allUnreadCount = useMapGetter(
   'conversationUnreadCounts/getAllUnreadCount'
 );
@@ -327,6 +331,10 @@ const sortedLabels = computed(() =>
   })
 );
 
+const importantLabel = computed(() =>
+  allLabels.value.find(label => label.title === IMPORTANT_LABEL)
+);
+
 const closeMobileSidebar = () => {
   if (!props.isMobileSidebarOpen) return;
   emit('closeMobileSidebar');
@@ -385,6 +393,20 @@ const menuItems = computed(() => {
           activeOn: ['inbox_conversation'],
           to: accountScopedRoute('home'),
         },
+        // No activeOn: it would also highlight this entry for other labels' conversations
+        ...(importantLabel.value
+          ? [
+              {
+                name: 'Important',
+                label: t('SIDEBAR.IMPORTANT_CONVERSATIONS'),
+                icon: 'i-lucide-star',
+                badgeCount: getLabelUnreadCount.value(importantLabel.value.id),
+                to: accountScopedRoute('label_conversations', {
+                  label: IMPORTANT_LABEL,
+                }),
+              },
+            ]
+          : []),
         {
           name: 'Mentions',
           label: t('SIDEBAR.MENTIONED_CONVERSATIONS'),
