@@ -140,6 +140,8 @@
     },
     "HEADER": {
       "RESOLVE_ACTION": "Resolve",
+      "MARK_IMPORTANT": "Mark as important",
+      "REMOVE_IMPORTANT": "Remove from important",
       "REOPEN_ACTION": "Reopen",
       "OPEN_ACTION": "Open",
       "MORE_ACTIONS": "More actions",
