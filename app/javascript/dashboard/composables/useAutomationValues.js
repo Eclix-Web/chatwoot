@@ -50,6 +50,9 @@ export default function useAutomationValues() {
       archived: {
         TEXT: t('CHAT_LIST.CHAT_STATUS_FILTER_ITEMS.archived.TEXT'),
       },
+      spammed: {
+        TEXT: t('CHAT_LIST.CHAT_STATUS_FILTER_ITEMS.spammed.TEXT'),
+      },
       all: {
         TEXT: t('CHAT_LIST.CHAT_STATUS_FILTER_ITEMS.all.TEXT'),
       },

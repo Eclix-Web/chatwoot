@@ -1,0 +1,83 @@
+diff --git a/app/dispatchers/async_dispatcher.rb b/app/dispatchers/async_dispatcher.rb
+index abf3ca354..5d500aaf2 100644
+--- a/app/dispatchers/async_dispatcher.rb
++++ b/app/dispatchers/async_dispatcher.rb
+@@ -19,6 +19,7 @@ class AsyncDispatcher < BaseDispatcher
+       ParticipationListener.instance,
+       Conversations::UnreadCounts::Listener.instance,
+       ReportingEventListener.instance,
++      SpamFilterListener.instance,
+       WebhookListener.instance
+     ]
+   end
+diff --git a/app/jobs/spam_filter/classify_conversation_job.rb b/app/jobs/spam_filter/classify_conversation_job.rb
+new file mode 100644
+index 000000000..4b051f820
+--- /dev/null
++++ b/app/jobs/spam_filter/classify_conversation_job.rb
+@@ -0,0 +1,41 @@
++# Label only: the conversation's status, assignee and notifications are left alone.
++class SpamFilter::ClassifyConversationJob < ApplicationJob
++  queue_as :low
++
++  LABEL = 'spam'.freeze
++  TIMEOUT_SECONDS = 5
++
++  def perform(message)
++    result = classify(message)
++
++    message.conversation.with_lock do
++      conversation = message.conversation
++      # Automation rules label known spam and system emails first; the classifier isn't trained on system emails.
++      next if conversation.label_list.any?
++
++      conversation.additional_attributes['spam_score'] = result['score']
++      conversation.label_list = [LABEL] if result['spam']
++      conversation.save!
++    end
++  end
++
++  private
++
++  # The fields must match what the classifier was trained on.
++  def classify(message)
++    response = HTTParty.post(
++      "#{ENV.fetch('SPAM_FILTER_URL')}/classify",
++      headers: { 'Content-Type' => 'application/json' },
++      body: {
++        channel: 'Email',
++        from_domain: message.sender.email.to_s.split('@').last.to_s,
++        subject: message.conversation.additional_attributes['mail_subject'].to_s,
++        text: message.content.to_s
++      }.to_json,
++      timeout: TIMEOUT_SECONDS
++    )
++    raise "Spam filter returned #{response.code}" unless response.success?
++
++    response.parsed_response
++  end
++end
+diff --git a/app/listeners/spam_filter_listener.rb b/app/listeners/spam_filter_listener.rb
+new file mode 100644
+index 000000000..d3b9a7260
+--- /dev/null
++++ b/app/listeners/spam_filter_listener.rb
+@@ -0,0 +1,18 @@
++# Scores the first email of a new conversation with our spam classifier. Off unless SPAM_FILTER_URL is set.
++class SpamFilterListener < BaseListener
++  def message_created(event)
++    return if ENV['SPAM_FILTER_URL'].blank?
++
++    message = event.data[:message]
++    return unless message.incoming? && message.inbox.email? && !message.auto_reply_email?
++    return unless starts_conversation?(message)
++
++    SpamFilter::ClassifyConversationJob.perform_later(message)
++  end
++
++  private
++
++  def starts_conversation?(message)
++    message.conversation.messages.where(message_type: %i[incoming outgoing]).minimum(:id) == message.id
++  end
++end

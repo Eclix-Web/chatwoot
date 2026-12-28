@@ -1,0 +1,292 @@
+diff --git a/app/javascript/dashboard/components-next/Conversation/ConversationCard/CardStatusIcon.vue b/app/javascript/dashboard/components-next/Conversation/ConversationCard/CardStatusIcon.vue
+index 8bfffbcd8..dd6ad1a47 100644
+--- a/app/javascript/dashboard/components-next/Conversation/ConversationCard/CardStatusIcon.vue
++++ b/app/javascript/dashboard/components-next/Conversation/ConversationCard/CardStatusIcon.vue
+@@ -21,6 +21,7 @@ const icons = {
+   [CONVERSATION_STATUS.PENDING]: 'i-woot-status-pending',
+   [CONVERSATION_STATUS.SNOOZED]: 'i-woot-status-snoozed',
+   [CONVERSATION_STATUS.ARCHIVED]: 'i-lucide-archive',
++  [CONVERSATION_STATUS.SPAMMED]: 'i-lucide-shield-alert',
+ };
+ 
+ const iconName = computed(() => {
+diff --git a/app/javascript/dashboard/components-next/filter/provider.js b/app/javascript/dashboard/components-next/filter/provider.js
+index cbf753c9c..2c3e1a392 100644
+--- a/app/javascript/dashboard/components-next/filter/provider.js
++++ b/app/javascript/dashboard/components-next/filter/provider.js
+@@ -122,6 +122,7 @@ export function useConversationFilterContext() {
+         'pending',
+         'snoozed',
+         'archived',
++        'spammed',
+         'all',
+       ].map(id => {
+         return {
+diff --git a/app/javascript/dashboard/components/ChatList.vue b/app/javascript/dashboard/components/ChatList.vue
+index 4819a3992..d65402cc8 100644
+--- a/app/javascript/dashboard/components/ChatList.vue
++++ b/app/javascript/dashboard/components/ChatList.vue
+@@ -941,6 +941,7 @@ watch(appliedFilters, () => resetBulkActions());
+       :show-open-action="allSelectedConversationsStatus('open')"
+       :show-resolved-action="allSelectedConversationsStatus('resolved')"
+       :show-snoozed-action="allSelectedConversationsStatus('snoozed')"
++      :show-spammed-action="allSelectedConversationsStatus('spammed')"
+       :class="isOnExpandedLayout && 'sm:!w-[24rem] !w-full'"
+       @select-all-conversations="toggleSelectAll"
+     />
+diff --git a/app/javascript/dashboard/components/buttons/ResolveAction.vue b/app/javascript/dashboard/components/buttons/ResolveAction.vue
+index f7c368f6c..255aaf666 100644
+--- a/app/javascript/dashboard/components/buttons/ResolveAction.vue
++++ b/app/javascript/dashboard/components/buttons/ResolveAction.vue
+@@ -42,13 +42,22 @@ const isSnoozed = computed(
+ const isArchived = computed(
+   () => currentChat.value.status === wootConstants.STATUS_TYPE.ARCHIVED
+ );
++const isSpammed = computed(
++  () => currentChat.value.status === wootConstants.STATUS_TYPE.SPAMMED
++);
+ 
+ const showAdditionalActions = computed(
+-  () => !isPending.value && !isSnoozed.value && !isArchived.value
++  () =>
++    !isPending.value &&
++    !isSnoozed.value &&
++    !isArchived.value &&
++    !isSpammed.value
+ );
+ 
+ const showOpenButton = computed(() => {
+-  return isPending.value || isSnoozed.value || isArchived.value;
++  return (
++    isPending.value || isSnoozed.value || isArchived.value || isSpammed.value
++  );
+ });
+ 
+ const getConversationParams = () => {
+@@ -231,10 +240,20 @@ useEmitter(CMD_RESOLVE_CONVERSATION, onCmdResolveConversation);
+           :disabled="isLoading"
+           size="sm"
+           no-animation
+-          class="ltr:rounded-l-none rtl:rounded-r-none !outline-0"
++          class="rounded-none !outline-0"
+           color="slate"
+           @click="toggleStatus(wootConstants.STATUS_TYPE.ARCHIVED)"
+         />
++        <Button
++          v-tooltip.top="t('CONVERSATION.RESOLVE_DROPDOWN.SPAM')"
++          icon="i-lucide-shield-alert"
++          :disabled="isLoading"
++          size="sm"
++          no-animation
++          class="ltr:rounded-l-none rtl:rounded-r-none !outline-0"
++          color="slate"
++          @click="toggleStatus(wootConstants.STATUS_TYPE.SPAMMED)"
++        />
+       </template>
+     </ButtonGroup>
+     <ConversationResolveAttributesModal
+diff --git a/app/javascript/dashboard/components/widgets/conversation/ConversationBasicFilter.vue b/app/javascript/dashboard/components/widgets/conversation/ConversationBasicFilter.vue
+index 57faae6d5..802d96e5e 100644
+--- a/app/javascript/dashboard/components/widgets/conversation/ConversationBasicFilter.vue
++++ b/app/javascript/dashboard/components/widgets/conversation/ConversationBasicFilter.vue
+@@ -63,6 +63,10 @@ const chatStatusOptions = computed(() => [
+     label: t('CHAT_LIST.CHAT_STATUS_FILTER_ITEMS.archived.TEXT'),
+     value: 'archived',
+   },
++  {
++    label: t('CHAT_LIST.CHAT_STATUS_FILTER_ITEMS.spammed.TEXT'),
++    value: 'spammed',
++  },
+   {
+     label: t('CHAT_LIST.CHAT_STATUS_FILTER_ITEMS.all.TEXT'),
+     value: 'all',
+diff --git a/app/javascript/dashboard/components/widgets/conversation/contextMenu/Index.vue b/app/javascript/dashboard/components/widgets/conversation/contextMenu/Index.vue
+index 125f85027..978918727 100644
+--- a/app/javascript/dashboard/components/widgets/conversation/contextMenu/Index.vue
++++ b/app/javascript/dashboard/components/widgets/conversation/contextMenu/Index.vue
+@@ -123,6 +123,11 @@ export default {
+           label: this.$t('CONVERSATION.CARD_CONTEXT_MENU.ARCHIVE'),
+           icon: 'archive',
+         },
++        {
++          key: wootConstants.STATUS_TYPE.SPAMMED,
++          label: this.$t('CONVERSATION.CARD_CONTEXT_MENU.SPAM'),
++          icon: 'error-circle',
++        },
+       ],
+       snoozeOption: {
+         key: wootConstants.STATUS_TYPE.SNOOZED,
+diff --git a/app/javascript/dashboard/components/widgets/conversation/conversationBulkActions/BulkUpdateActions.vue b/app/javascript/dashboard/components/widgets/conversation/conversationBulkActions/BulkUpdateActions.vue
+index 042a304df..e23f33c4c 100644
+--- a/app/javascript/dashboard/components/widgets/conversation/conversationBulkActions/BulkUpdateActions.vue
++++ b/app/javascript/dashboard/components/widgets/conversation/conversationBulkActions/BulkUpdateActions.vue
+@@ -20,6 +20,10 @@ const props = defineProps({
+     type: Boolean,
+     default: true,
+   },
++  showSpam: {
++    type: Boolean,
++    default: true,
++  },
+ });
+ 
+ const emit = defineEmits(['update']);
+@@ -59,6 +63,15 @@ const updateMenuItems = computed(() => {
+     });
+   }
+ 
++  if (props.showSpam) {
++    items.push({
++      action: 'update',
++      value: 'spammed',
++      label: t('BULK_ACTION.UPDATE.MARK_SPAM'),
++      icon: 'i-lucide-shield-alert',
++    });
++  }
++
+   return items;
+ });
+ 
+diff --git a/app/javascript/dashboard/components/widgets/conversation/conversationBulkActions/Index.vue b/app/javascript/dashboard/components/widgets/conversation/conversationBulkActions/Index.vue
+index 3bc75b8df..d66e23174 100644
+--- a/app/javascript/dashboard/components/widgets/conversation/conversationBulkActions/Index.vue
++++ b/app/javascript/dashboard/components/widgets/conversation/conversationBulkActions/Index.vue
+@@ -46,6 +46,10 @@ const props = defineProps({
+     type: Boolean,
+     default: false,
+   },
++  showSpammedAction: {
++    type: Boolean,
++    default: false,
++  },
+ });
+ 
+ const emit = defineEmits(['selectAllConversations']);
+@@ -189,6 +193,7 @@ onUnmounted(() => {
+             :show-resolve="!showResolvedAction"
+             :show-reopen="!showOpenAction"
+             :show-snooze="!showSnoozedAction"
++            :show-spam="!showSpammedAction"
+             @update="onUpdateConversations"
+           />
+           <BulkAgentActions
+diff --git a/app/javascript/dashboard/composables/useAutomationValues.js b/app/javascript/dashboard/composables/useAutomationValues.js
+index 113b20aa6..e973d215a 100644
+--- a/app/javascript/dashboard/composables/useAutomationValues.js
++++ b/app/javascript/dashboard/composables/useAutomationValues.js
+@@ -50,6 +50,9 @@ export default function useAutomationValues() {
+       archived: {
+         TEXT: t('CHAT_LIST.CHAT_STATUS_FILTER_ITEMS.archived.TEXT'),
+       },
++      spammed: {
++        TEXT: t('CHAT_LIST.CHAT_STATUS_FILTER_ITEMS.spammed.TEXT'),
++      },
+       all: {
+         TEXT: t('CHAT_LIST.CHAT_STATUS_FILTER_ITEMS.all.TEXT'),
+       },
+diff --git a/app/javascript/dashboard/constants/globals.js b/app/javascript/dashboard/constants/globals.js
+index e3f176afe..4104dff94 100644
+--- a/app/javascript/dashboard/constants/globals.js
++++ b/app/javascript/dashboard/constants/globals.js
+@@ -11,6 +11,7 @@ export default {
+     PENDING: 'pending',
+     SNOOZED: 'snoozed',
+     ARCHIVED: 'archived',
++    SPAMMED: 'spammed',
+     ALL: 'all',
+   },
+   CONVERSATION_TYPE: {
+diff --git a/app/javascript/dashboard/i18n/locale/en/bulkActions.json b/app/javascript/dashboard/i18n/locale/en/bulkActions.json
+index 0c8ea34f2..e093f6d3f 100644
+--- a/app/javascript/dashboard/i18n/locale/en/bulkActions.json
++++ b/app/javascript/dashboard/i18n/locale/en/bulkActions.json
+@@ -18,6 +18,7 @@
+     "UPDATE": {
+       "CHANGE_STATUS": "Change status",
+       "SNOOZE_UNTIL": "Snooze",
++      "MARK_SPAM": "Mark as spam",
+       "UPDATE_SUCCESFUL": "Conversation status updated successfully.",
+       "UPDATE_FAILED": "Failed to update conversations. Please try again."
+     },
+diff --git a/app/javascript/dashboard/i18n/locale/en/chatlist.json b/app/javascript/dashboard/i18n/locale/en/chatlist.json
+index 5b3d2eed9..b323c8777 100644
+--- a/app/javascript/dashboard/i18n/locale/en/chatlist.json
++++ b/app/javascript/dashboard/i18n/locale/en/chatlist.json
+@@ -36,6 +36,9 @@
+       "archived": {
+         "TEXT": "Archived"
+       },
++      "spammed": {
++        "TEXT": "Spammed"
++      },
+       "all": {
+         "TEXT": "All"
+       }
+diff --git a/app/javascript/dashboard/i18n/locale/en/conversation.json b/app/javascript/dashboard/i18n/locale/en/conversation.json
+index a5a6e80a0..5d50aa0d3 100644
+--- a/app/javascript/dashboard/i18n/locale/en/conversation.json
++++ b/app/javascript/dashboard/i18n/locale/en/conversation.json
+@@ -168,6 +168,7 @@
+     "RESOLVE_DROPDOWN": {
+       "MARK_PENDING": "Mark as pending",
+       "ARCHIVE": "Archive",
++      "SPAM": "Mark as spam",
+       "SNOOZE_UNTIL": "Snooze",
+       "SNOOZE": {
+         "TITLE": "Snooze until",
+@@ -239,6 +240,7 @@
+       "PENDING": "Mark as pending",
+       "RESOLVED": "Mark as resolved",
+       "ARCHIVE": "Archive conversation",
++      "SPAM": "Mark as spam",
+       "MARK_AS_UNREAD": "Mark as unread",
+       "MARK_AS_READ": "Mark as read",
+       "REOPEN": "Reopen conversation",
+diff --git a/app/javascript/shared/constants/messages.js b/app/javascript/shared/constants/messages.js
+index 1cf1d5baa..d77b55314 100644
+--- a/app/javascript/shared/constants/messages.js
++++ b/app/javascript/shared/constants/messages.js
+@@ -19,6 +19,7 @@ export const CONVERSATION_STATUS = {
+   PENDING: 'pending',
+   SNOOZED: 'snoozed',
+   ARCHIVED: 'archived',
++  SPAMMED: 'spammed',
+ };
+ 
+ export const CONVERSATION_PRIORITY = {
+diff --git a/app/models/conversation.rb b/app/models/conversation.rb
+index 0703a934c..d870e0d59 100644
+--- a/app/models/conversation.rb
++++ b/app/models/conversation.rb
+@@ -83,7 +83,7 @@ class Conversation < ApplicationRecord
+   validates :uuid, uniqueness: true
+   validate :validate_referer_url
+ 
+-  enum status: { open: 0, resolved: 1, pending: 2, snoozed: 3, archived: 4 }
++  enum status: { open: 0, resolved: 1, pending: 2, snoozed: 3, archived: 4, spammed: 5 }
+   enum priority: { low: 0, medium: 1, high: 2, urgent: 3 }
+ 
+   scope :unassigned, -> { where(assignee_id: nil, assignee_agent_bot_id: nil) }
+@@ -274,8 +274,8 @@ class Conversation < ApplicationRecord
+   end
+ 
+   def handle_resolved_status_change
+-    # When conversation is resolved or archived, clear waiting_since using update_column to avoid callbacks
+-    return unless saved_change_to_status? && %w[resolved archived].include?(status)
++    # When conversation is resolved, archived or spammed, clear waiting_since using update_column to avoid callbacks
++    return unless saved_change_to_status? && %w[resolved archived spammed].include?(status)
+ 
+     # rubocop:disable Rails/SkipsModelValidations
+     update_column(:waiting_since, nil)
+diff --git a/config/locales/en.yml b/config/locales/en.yml
+index c14ff0cab..590a980a4 100644
+--- a/config/locales/en.yml
++++ b/config/locales/en.yml
+@@ -343,6 +343,7 @@ en:
+         pending: 'Conversation was marked as pending by %{user_name}'
+         snoozed: 'Conversation was snoozed by %{user_name}'
+         archived: 'Conversation was archived by %{user_name}'
++        spammed: 'Conversation was marked as spam by %{user_name}'
+         auto_resolved_days: 'Conversation was marked resolved by system due to %{count} days of inactivity'
+         auto_resolved_hours: 'Conversation was marked resolved by system due to %{count} hours of inactivity'
+         auto_resolved_minutes: 'Conversation was marked resolved by system due to %{count} minutes of inactivity'

@@ -64,6 +64,10 @@ const chatStatusOptions = computed(() => [
     value: 'archived',
   },
   {
+    label: t('CHAT_LIST.CHAT_STATUS_FILTER_ITEMS.spammed.TEXT'),
+    value: 'spammed',
+  },
+  {
     label: t('CHAT_LIST.CHAT_STATUS_FILTER_ITEMS.all.TEXT'),
     value: 'all',
   },

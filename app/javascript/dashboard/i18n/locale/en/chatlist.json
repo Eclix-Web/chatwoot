@@ -36,6 +36,9 @@
       "archived": {
         "TEXT": "Archived"
       },
+      "spammed": {
+        "TEXT": "Spammed"
+      },
       "all": {
         "TEXT": "All"
       }

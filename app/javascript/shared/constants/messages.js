@@ -19,6 +19,7 @@ export const CONVERSATION_STATUS = {
   PENDING: 'pending',
   SNOOZED: 'snoozed',
   ARCHIVED: 'archived',
+  SPAMMED: 'spammed',
 };
 
 export const CONVERSATION_PRIORITY = {

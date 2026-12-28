@@ -123,6 +123,11 @@ export default {
           label: this.$t('CONVERSATION.CARD_CONTEXT_MENU.ARCHIVE'),
           icon: 'archive',
         },
+        {
+          key: wootConstants.STATUS_TYPE.SPAMMED,
+          label: this.$t('CONVERSATION.CARD_CONTEXT_MENU.SPAM'),
+          icon: 'error-circle',
+        },
       ],
       snoozeOption: {
         key: wootConstants.STATUS_TYPE.SNOOZED,

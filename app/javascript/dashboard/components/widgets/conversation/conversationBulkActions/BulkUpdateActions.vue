@@ -20,6 +20,10 @@ const props = defineProps({
     type: Boolean,
     default: true,
   },
+  showSpam: {
+    type: Boolean,
+    default: true,
+  },
 });
 
 const emit = defineEmits(['update']);
@@ -56,6 +60,15 @@ const updateMenuItems = computed(() => {
       value: 'snoozed',
       label: t('BULK_ACTION.UPDATE.SNOOZE_UNTIL'),
       icon: 'i-lucide-alarm-clock',
+    });
+  }
+
+  if (props.showSpam) {
+    items.push({
+      action: 'update',
+      value: 'spammed',
+      label: t('BULK_ACTION.UPDATE.MARK_SPAM'),
+      icon: 'i-lucide-shield-alert',
     });
   }
 
