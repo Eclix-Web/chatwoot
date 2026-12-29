@@ -1,0 +1,19 @@
+# Example of the file AI_REPLY_FACTS_PATH points to. The real one is only on the server:
+# this repository is public. Put only approved facts in it, because Claude quotes them.
+
+# Mentioned in the private note when a question needs a person.
+handover_user_ids: [1]
+
+# Used for every site.
+shared: |
+  All prices are in US dollars.
+  Ask a person: custom prices or discounts.
+
+# One entry per website, named like its inboxes: "example.com" also covers "example.com (support)".
+# Sites that aren't listed get no drafts.
+sites:
+  example.com: |
+    Pricing page: https://example.com/pricing
+    - Basic: $9.99 a month, 1,000 credits a month
+    Payment: Visa, Mastercard and PayPal.
+    Ask a person: API access, refunds.

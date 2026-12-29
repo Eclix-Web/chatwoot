@@ -693,3 +693,8 @@ en:
         button: 'Resend confirmation email'
         sent: 'Confirmation email sent.'
         already_confirmed: 'User is already confirmed.'
+  ai_replies:
+    draft: 'AI draft. Check it before you send it.'
+    in_english: 'In English'
+    needs_person: 'This question needs a person. %{note}'
+    unapproved: 'A customer asked about plans or prices. The AI draft had a price or link that is not in the approved facts, so it was removed. Please reply yourself.'
