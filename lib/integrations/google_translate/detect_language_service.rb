@@ -29,8 +29,11 @@ class Integrations::GoogleTranslate::DetectLanguageService
     return if response&.languages.blank?
 
     conversation_language = response.languages.first.language_code
-    additional_attributes = conversation.additional_attributes.merge({ conversation_language: conversation_language })
-    conversation.update!(additional_attributes: additional_attributes)
+    # Reloads first, so attributes saved during the API call (like our spam score) aren't overwritten.
+    conversation.with_lock do
+      additional_attributes = conversation.additional_attributes.merge({ conversation_language: conversation_language })
+      conversation.update!(additional_attributes: additional_attributes)
+    end
   end
 
   def client
